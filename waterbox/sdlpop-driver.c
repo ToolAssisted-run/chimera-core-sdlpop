@@ -259,9 +259,8 @@ typedef struct
 	int16_t out[POP_AUDIO_MAX_SAMPLES * 2];
 	int out_samples;
 
-	/* the picture: the last one SDLPoP presented, and it as BGRA */
+	/* the picture: the last one SDLPoP presented (as BGRA: g_bgra) */
 	uint8_t rgb[POP_VIDEO_WIDTH * POP_VIDEO_HEIGHT * 3];
-	uint32_t bgra[POP_VIDEO_WIDTH * POP_VIDEO_HEIGHT];
 
 	/* the controller: the buttons, and the keys they hold down on the
 	 * keyboard SDL reports (the modifiers are shared: Shift is down while the
@@ -298,6 +297,13 @@ typedef struct
 } pop_driver;
 
 static pop_driver g;
+
+/* The picture handed out, as BGRA, is in no savestate (ECL_INVISIBLE).
+ * Chimera's Turbo seek runs steps without converting it and stores states on
+ * the way; a state must be the same bytes whether its steps were drawn or
+ * not. It is only output: popdrv_frame writes it whole from g.rgb on every
+ * step drawn, and nothing reads it back. */
+ECL_INVISIBLE static uint32_t g_bgra[POP_VIDEO_WIDTH * POP_VIDEO_HEIGHT];
 
 static const char *custom_levels(void) { return g.levels[0] ? g.levels : NULL; }
 
@@ -974,11 +980,11 @@ void popdrv_frame(int render)
 	{
 		const uint8_t *s = g.rgb;
 		for (int i = 0; i < POP_VIDEO_WIDTH * POP_VIDEO_HEIGHT; i++, s += 3)
-			g.bgra[i] = 0xFF000000u | (uint32_t)s[0] << 16 | (uint32_t)s[1] << 8 | s[2];
+			g_bgra[i] = 0xFF000000u | (uint32_t)s[0] << 16 | (uint32_t)s[1] << 8 | s[2];
 	}
 }
 
-const uint32_t *popdrv_video(void) { return g.bgra; }
+const uint32_t *popdrv_video(void) { return g_bgra; }
 
 const int16_t *popdrv_audio(int *samples)
 {

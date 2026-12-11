@@ -4,7 +4,9 @@
 # - chimera-run (the engine, no frontend): JaffarPlus's level 1 route from a
 #   movie file and from a hand-written project with no files, and a project
 #   with a level set in its "levels" slot. The Game State and Level domains and
-#   the last picture must be the native reference's.
+#   the last picture must be the native reference's. Chimera's turbo states
+#   check on the route: a state is the same bytes whether its steps were
+#   drawn or not.
 # - Chimera's window, run headless (it needs no display): the same project
 #   opened and played through Lua, its domains compared with the native
 #   reference; the property library (game.list/get/set) tried against the
@@ -112,6 +114,17 @@ else
 		report "engine:route" PASS "$frames frames from a movie made into a project: Game State, Level and the last picture are the reference's"
 	else
 		report "engine:route" FAIL "$(grep -m1 detail= "$work/run.meta" 2>/dev/null) $(cat "$work/run.pic" 2>/dev/null) (build/frontend/run.log)"
+	fi
+
+	# Chimera's Turbo seek runs steps without drawing them and stores states on
+	# the way: each must be the same bytes as a state stored after the same
+	# steps drawn (the picture handed out and the drawing switch are in no state)
+	( cd "$work" && "$crun" --project "$work/run.chimeraProject" "$pkg" "${fwargs[@]}" --check-turbo-states 100,200,274 > "$work/turbo.log" 2>&1 )
+	turbo_rc=$?; turbo_same="$(grep -c ': the same' "$work/turbo.log")"
+	if [ "$turbo_rc" = 0 ] && [ "$turbo_same" = 3 ]; then
+		report "engine:turbo-states" PASS "states stored at steps 100, 200 and 274 of the route are the same bytes drawn or not, as a Turbo seek runs them"
+	else
+		report "engine:turbo-states" FAIL "$turbo_same of 3 the same$(sed -n 's/^turbo-states   [^:]*: /; differs: /p' "$work/turbo.log" | sort -u | head -3 | tr -d '\n') (build/frontend/turbo.log)"
 	fi
 
 	( cd "$work" && "$crun" --project "$work/route.chimeraProject" "$pkg" "${fwargs[@]}" \

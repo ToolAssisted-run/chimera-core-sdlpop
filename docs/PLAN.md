@@ -566,3 +566,29 @@ tile animations), so step 0 is its row 1.
   slot.
 - Linux only; the Windows build and CI (`chimera.yml`) are not written.
 - `skip_title`'s first-key restart (above) is SDLPoP's; left as it is.
+
+## 2026-12-11: a state is the same whether its steps were drawn or not (Chimera's turbo states check)
+
+Chimera's Turbo seek runs steps without drawing them
+(`SetRenderingEnabled(0)`) and stores states on the way. TAStudio's state
+history check compares those states, byte for byte, with states stored on
+the same steps played normally, and reported them as bad. The drawing
+switch was already in no state; the picture handed out, as BGRA (`bgra`
+in the driver's state), was, and it is converted only on steps drawn.
+Chimera's check (`chimera-run --check-turbo-states`) found its 256,000
+bytes on every step it was given.
+
+The picture handed out is only output: every step drawn converts the whole
+of it again from the game's own screen (`rgb`, which the game draws on
+every step and which stays in the state), and nothing reads it back. It is
+now `g_bgra`, memory no state holds (`ECL_INVISIBLE`).
+
+The owner decided that every core's test script runs Chimera's check
+(user-decided, 2026-12-10). The frontend test script
+(`waterbox/tests/run-frontend.sh`) runs it as `engine:turbo-states` on
+JaffarPlus's level 1 route at steps 100, 200 and 274. It needs the game's
+data, which CI does not have, so CI does not run it. Before the change, on the published package
+(nightly), it differed at all three; after it, the same (about 1.3 s for
+the check's four runs). With `g_bgra` put back in the state, broken on
+purpose, it failed again on the same 256,000 bytes. A state at step 273
+with every step drawn: 2,169,512 bytes before, 1,923,752 after.

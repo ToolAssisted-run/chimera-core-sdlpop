@@ -539,22 +539,13 @@ tile animations), so step 0 is its row 1.
 
 ## Open
 
-- **The gate's expected values were recorded before patches 0004 to 0007 and
-  have not been re-recorded.** The change was made where only release 1.4's
-  files were at hand, so no leg that runs the game could be run (they need
-  1.0's files). With the files, expect `picture:cutscene` and
-  `picture:level2` to report other pixels than the ones written in
-  `run-gate.sh`: their torches and stars are drawn from other random numbers
-  now (a fade takes 18 cutscene frames by default, not 22, and level 1's end
-  keeps what its closing music drew). The legs that read a step number
-  (`route:level-2`, `time:igt`) should hold - a fade lasts as many steps as
-  before, only fewer of the cutscene's frames fall into it - but were not
-  run either. Re-record what changed, and give the new behaviour legs of its
-  own, each with its negative control: the
-  table at power-on in 1.4 and in 1.0, the frames of a fade at 18 and at 64, a
-  key before a level's first tick in 1.4 and in 1.0, Restart Level on the
-  tick after a room change, the seed after a level's end that waits for a
-  sound.
+- **Patches 0004 to 0007 have no tests of their own.** The two pictures they
+  changed were recorded again on 2026-12-13 (below), and `route:level-2` and
+  `time:igt` pass with 1.0's files. Still to write, each with its negative
+  control: the table at power-on in 1.4 and in 1.0, the frames of a fade at
+  18 and at 64, a key before a level's first tick in 1.4 and in 1.0, Restart
+  Level on the tick after a room change, the seed after a level's end that
+  waits for a sound.
 - **1.0, 1.1 and 1.3 were not measured on DOS.** What patches 0004 and 0006
   do for 1.4 only may hold for 1.3 (and 1.1) as well.
 - **The engine reads the step rate once** (above).
@@ -592,3 +583,32 @@ data, which CI does not have, so CI does not run it. Before the change, on the p
 the check's four runs). With `g_bgra` put back in the state, broken on
 purpose, it failed again on the same 256,000 bytes. A state at step 273
 with every step drawn: 2,169,512 bytes before, 1,923,752 after.
+
+## 2026-12-13: the three test failures seen with the game's files
+
+With release 1.0's files, `run-gate.sh` failed `picture:cutscene` and
+`picture:level2`, and `run-frontend.sh` failed `gui:refusal`. CI never saw
+them: it has none of the game's files, so it runs only the build, the
+declarations and the refusal of a project with no data, and it does not run
+`run-frontend.sh`. The core was right in all three; the tests were out of
+date.
+
+- **The two pictures** were recorded before patches 0004 to 0007
+  (2026-11-24), which were made with only release 1.4's files at hand. Built
+  at the commit before them (f3c0939), with the same files and the same
+  Chimera, the gate passes both pictures with the old values. With the
+  patches, 83 pixels of the cutscene's picture differ (its two torches and
+  the stars in the window) and 75 of level 2's (its two torches). Torches and
+  stars are drawn from the game's random numbers, which patches 0005 and 0007
+  change. Both new pictures were looked at, and their values are recorded.
+- **`gui:refusal`** looked for the wording of the blank Player Name refusal
+  from before the core's texts became keys of its language tables
+  (2026-10-29). The core now refuses with `error.no_player_name` and Chimera
+  shows that key's English text. The test reads the text from
+  `waterbox/languages/en.json`. With the core refusing with another key,
+  broken on purpose, the test fails.
+
+Tested on jaffanator01 against Chimera 414da0c9, with releases 1.0, 1.1 and
+1.3 (no 1.4): `run-gate.sh` 88 passed, 0 failed, 2 skipped (`route14` and
+`releases`, which need 1.4); `run-frontend.sh` 12 passed, 0 failed; Chimera's
+contract tests (`test-packages`) 0 failed.

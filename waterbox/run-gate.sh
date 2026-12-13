@@ -348,7 +348,7 @@ done
 png() { python3 "$here/tests/tga2png.py" "$work/$1.tga" "$work/$1.png" 2 2>/dev/null; }
 pixels() { tail -c +19 "$work/$1.tga" | sha1sum | cut -c1-16; }
 for shot in "title:299 (Broderbund presents):635e453723de3bc3" "level1:450 (level 1, room 1):736ecb4c481d715d" \
-	"cutscene:560 (the princess waits):c6020673a280e76c" "level2:1099 (level 2's first room):27bfbc1167e84d3e" \
+	"cutscene:560 (the princess waits):9e2e3345e33aaa4f" "level2:1099 (level 2's first room):4afe3ed619ab0aeb" \
 	"manual:1100 (the potions level's manual question):a4181980a53adbbd"; do
 	IFS=':' read -r file what want <<< "$shot"
 	png "$file"

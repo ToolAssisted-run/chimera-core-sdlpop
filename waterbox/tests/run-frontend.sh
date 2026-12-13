@@ -258,7 +258,9 @@ with zipfile.ZipFile(sys.argv[2], "w", zipfile.ZIP_DEFLATED) as o:
             o.writestr(name, z.read(name))
 EOF
 code="$(gui refuse "$config" "$work/noname.chimeraProject" 10 "${firmware[@]}")"
-if [ "$code" = "64" ] && grep -q "the Player Name (Hall of Fame) setting has nothing the game can show" "$work/refuse.log"; then
+# the core refuses with a key of its language tables; Chimera shows the key's English text
+want="$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['texts']['error.no_player_name'])" "$wb/languages/en.json")"
+if [ "$code" = "64" ] && [ -n "$want" ] && grep -qF "$want" "$work/refuse.log"; then
 	report "gui:refusal" PASS "the core's load error is what Chimera shows (headless: exit 64 with the text)"
 else
 	report "gui:refusal" FAIL "exit $code; $(grep -m1 -i 'player name\|error' "$work/refuse.log" | cut -c1-100)"
